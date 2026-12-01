@@ -68,6 +68,12 @@ function render() {
   const photo = active();
   if(!photo) return;
   const img = photo.img, e = settings(), f = formats[format], r = rect(photo,f,e);
+  $("heroName").textContent = photo.name;
+  $("heroMeta").textContent = f.name + " kadrajı · " + f.ratio;
+  $("zoomValue").textContent = "%" + e.zoom;
+  $("arc").setAttribute("stroke-dasharray", e.zoom + " 300");
+  $("totalPhotos").textContent = photos.length;
+  $("selectedSize").textContent = f.w + " × " + f.h + " px çıktı";
   $("name").textContent = photo.name;
   $("size").textContent = img.naturalWidth+" × "+img.naturalHeight;
   if($("photo").src!==img.src) $("photo").src=img.src;
@@ -264,3 +270,40 @@ async function init(){
   if(saved) $("session").textContent="Bu cihazda kayıtlı";
 }
 init().catch(()=>notice("Çalışma alanı açılamadı. Sayfayı yenile."));
+const iconPaths = {
+  dashboard:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  crop:'<path d="M6 3v15h15M3 6h15v15"/>',
+  library:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16m10-16v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/>',
+  sliders:'<path d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
+  download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+  disk:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',
+  menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m4 17 5-6 4 4 3-3 5 5"/>'
+};
+for (const icon of document.querySelectorAll("[data-icon]")) {
+  icon.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+iconPaths[icon.dataset.icon]+'</svg>';
+}
+$("today").textContent=new Intl.DateTimeFormat("tr-TR",{dateStyle:"long"}).format(new Date());
+function setMenu(open) {
+  document.body.classList.toggle("openMenu",open);
+  $("menu").setAttribute("aria-expanded",String(open));
+  $("scrim").hidden=!open;
+  $("rail").inert=matchMedia("(max-width:860px)").matches && !open;
+}
+function syncNavigation() {
+  const target=location.hash || "#overview";
+  for(const link of document.querySelectorAll("a.navitem")) {
+    const selected=link.hash===target;
+    link.classList.toggle("current",selected);
+    if(selected) link.setAttribute("aria-current","location");
+    else link.removeAttribute("aria-current");
+  }
+}
+$("menu").onclick=()=>setMenu($("scrim").hidden);
+$("scrim").onclick=()=>{setMenu(false);$("menu").focus()};
+$("rail").addEventListener("click",e=>{if(e.target.closest("a")) setMenu(false)});
+$("navExport").onclick=()=>{setMenu(false);$("export").click()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape" && !$("scrim").hidden){setMenu(false);$("menu").focus()}});
+matchMedia("(max-width:860px)").addEventListener("change",()=>setMenu(false));
+window.addEventListener("hashchange",syncNavigation);
+setMenu(false);syncNavigation();
